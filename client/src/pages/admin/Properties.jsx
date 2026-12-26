@@ -1,14 +1,12 @@
-import { FiHome, FiMapPin, FiUser } from "react-icons/fi";
+import { FiHome, FiUser } from "react-icons/fi";
 import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
-import api, { imageUrl } from "../../services/api";
-import Navbar from "../../components/Navbar";
-
-const statusStyles = {
-  available: "bg-emerald-500/10 text-emerald-400",
-  rented: "bg-amber-500/10 text-amber-400",
-  inactive: "bg-slate-700 text-slate-400",
-};
+import api from "../../services/api";
+import AppLayout from "../../components/AppLayout";
+import PageHeader from "../../components/PageHeader";
+import PropertyCard from "../../components/PropertyCard";
+import EmptyState from "../../components/EmptyState";
+import { PropertyGridSkeleton } from "../../components/Skeleton";
 
 const tabs = ["all", "available", "rented", "inactive"];
 
@@ -41,96 +39,57 @@ const Properties = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
-      <Navbar />
+    <AppLayout>
+      <PageHeader
+        eyebrow="Administration"
+        title="All Properties"
+        description="Inspect every property listed on the platform across all owners."
+      />
 
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-bold">All Properties</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Every property listed on the platform, across all owners.
-        </p>
+      {/* Status Tabs */}
+      <div className="mb-6 inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+        {tabs.map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => setActiveTab(tab)}
+            className={`rounded-lg px-4 py-1.5 text-xs font-semibold capitalize transition cursor-pointer ${
+              activeTab === tab
+                ? "bg-slate-900 text-white shadow-xs"
+                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            }`}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
 
-        <div className="mt-6 flex flex-wrap gap-2">
-          {tabs.map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`rounded-xl px-4 py-2 text-sm font-medium capitalize transition ${
-                activeTab === tab
-                  ? "bg-indigo-600 text-white"
-                  : "border border-slate-800 bg-slate-900 text-slate-400 hover:text-white"
-              }`}
-            >
-              {tab}
-            </button>
+      {loading ? (
+        <PropertyGridSkeleton count={6} />
+      ) : properties.length === 0 ? (
+        <EmptyState
+          icon={FiHome}
+          title="No properties found"
+          description="There are no listings matching the selected status filter."
+        />
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {properties.map((p) => (
+            <PropertyCard
+              key={p._id}
+              property={p}
+              showStatus
+              footerRight={
+                <span className="inline-flex max-w-[140px] items-center gap-1.5 truncate text-xs font-medium text-slate-500">
+                  <FiUser size={12} className="shrink-0 text-slate-400" />
+                  <span className="truncate">{p.ownerId?.fullName}</span>
+                </span>
+              }
+            />
           ))}
         </div>
-
-        {loading ? (
-          <p className="mt-10 text-center text-sm text-slate-500">
-            Loading properties...
-          </p>
-        ) : properties.length === 0 ? (
-          <p className="mt-10 text-center text-sm text-slate-500">
-            No properties found.
-          </p>
-        ) : (
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {properties.map((p) => (
-              <div
-                key={p._id}
-                className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60"
-              >
-                <div className="flex h-36 items-center justify-center overflow-hidden bg-slate-800 text-slate-600">
-                  {p.images?.[0] ? (
-                    <img
-                      src={imageUrl(p.images[0])}
-                      alt={p.title}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <FiHome size={30} />
-                  )}
-                </div>
-
-                <div className="p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="rounded-full bg-indigo-500/10 px-2.5 py-1 text-[11px] font-medium text-indigo-400">
-                      {p.categoryId?.categoryName || "Property"}
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-medium capitalize ${statusStyles[p.status]}`}
-                    >
-                      {p.status}
-                    </span>
-                  </div>
-
-                  <h3 className="mt-3 font-semibold">{p.title}</h3>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
-                    <FiMapPin size={13} />
-                    {p.location}
-                  </p>
-
-                  <div className="mt-3 flex items-center justify-between border-t border-slate-800 pt-3">
-                    <p className="text-sm font-bold">
-                      ₹{p.price.toLocaleString()}
-                      <span className="text-xs font-normal text-slate-500">
-                        /mo
-                      </span>
-                    </p>
-
-                    <p className="flex items-center gap-1.5 text-xs text-slate-500">
-                      <FiUser size={12} />
-                      {p.ownerId?.fullName}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+      )}
+    </AppLayout>
   );
 };
 

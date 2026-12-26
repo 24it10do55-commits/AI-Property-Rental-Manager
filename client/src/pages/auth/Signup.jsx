@@ -8,10 +8,14 @@ import {
   FiCamera,
   FiHome,
   FiKey,
+  FiEye,
+  FiEyeOff,
+  FiX,
 } from "react-icons/fi";
 import { useState } from "react";
 import { toast } from "react-toastify";
 import api from "../../services/api";
+import BrandLogo from "../../components/BrandLogo";
 
 const Register = () => {
   const navigate = useNavigate();
@@ -28,6 +32,7 @@ const Register = () => {
   const [profileImage, setProfileImage] = useState(null);
   const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const changeHandler = (e) => {
     let { name, value } = e.target;
@@ -54,6 +59,11 @@ const Register = () => {
 
     setProfileImage(file);
     setPreview(URL.createObjectURL(file));
+  };
+
+  const removeImage = () => {
+    setProfileImage(null);
+    setPreview(null);
   };
 
   const selectRole = (role) => {
@@ -96,7 +106,6 @@ const Register = () => {
 
       navigate("/login");
     } catch (error) {
-      console.log(error);
       toast.error(error?.response?.data?.msg || "Signup Failed");
     } finally {
       setLoading(false);
@@ -104,262 +113,354 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
-      <div className="grid min-h-screen lg:grid-cols-2">
-        {/* Left */}
-        <div className="relative hidden overflow-hidden lg:flex">
-          <div className="absolute inset-0 bg-linear-to-br from-violet-700 via-indigo-700 to-slate-950" />
+    <div className="min-h-screen bg-[#F6F7F9] text-slate-900">
+      <div className="grid min-h-screen lg:grid-cols-12">
+        {/* Left Architectural Showcase */}
+        <div className="relative hidden overflow-hidden bg-[#0F172A] lg:col-span-5 lg:flex">
+          <div className="auth-grid-bg absolute inset-0" />
+          <div
+            className="absolute inset-0 opacity-90"
+            style={{
+              background:
+                "radial-gradient(circle at 80% 18%, rgba(15, 118, 110, 0.36), transparent 48%), radial-gradient(circle at 18% 85%, rgba(56, 189, 248, 0.14), transparent 45%)",
+            }}
+          />
 
-          <div className="absolute -right-20 top-20 h-80 w-80 rounded-full bg-cyan-400/20 blur-3xl" />
-          <div className="absolute bottom-0 left-0 h-96 w-96 rounded-full bg-fuchsia-500/20 blur-3xl" />
+          <div className="relative z-10 flex w-full flex-col justify-between p-12">
+            <div>
+              <BrandLogo dark subtitle="AI Property Rental Manager" />
 
-          <div className="relative z-10 flex flex-col justify-between p-12 xl:p-16">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 font-bold backdrop-blur-xl">
-                PR
-              </div>
+              <div className="mt-16 max-w-md">
+                <div className="inline-flex items-center gap-2 rounded-full border border-teal-400/25 bg-teal-500/10 px-3.5 py-1.5 text-xs font-medium text-teal-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-teal-400" />
+                  Join the Platform
+                </div>
 
-              <div>
-                <h2 className="font-bold">Property Rental Manager</h2>
-                <p className="text-xs text-white/60">Find. Rent. Manage.</p>
+                <h1 className="mt-6 font-display text-4xl font-bold leading-[1.12] tracking-tight text-white">
+                  List, browse, or rent — all in one place.
+                </h1>
+
+                <p className="mt-5 text-[15px] leading-7 text-slate-300">
+                  Create an account tailored to your goal. Find your next home
+                  with AI recommendations or publish properties and manage tenant
+                  requests effortlessly.
+                </p>
               </div>
             </div>
 
-            <div className="max-w-lg">
-              <span className="rounded-full border border-white/15 bg-white/10 px-4 py-2 text-xs text-white/75 backdrop-blur-xl">
-                Start Your Journey
-              </span>
-
-              <h1 className="mt-6 text-5xl font-bold leading-tight xl:text-6xl">
-                List, browse
-                <span className="block text-cyan-300">or rent — your way.</span>
-              </h1>
-
-              <p className="mt-6 max-w-md leading-7 text-white/60">
-                Create an account as a renter looking for a home, or as an owner
-                ready to list your properties.
-              </p>
+            <div className="grid grid-cols-2 gap-3.5">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+                <FiHome size={18} className="text-teal-300" />
+                <p className="mt-3 text-sm font-semibold text-white">For Renters</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  Smart AI filters, instant summaries & request tracking.
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+                <FiKey size={18} className="text-teal-300" />
+                <p className="mt-3 text-sm font-semibold text-white">For Owners</p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  AI-written listings, photo uploads & quick approvals.
+                </p>
+              </div>
             </div>
-
-            <p className="text-sm text-white/40">Browse • List • Rent</p>
           </div>
         </div>
 
-        {/* Right */}
-        <div className="flex items-center justify-center px-5 py-10 sm:px-8">
-          <div className="w-full max-w-md">
-            {/* Mobile Logo */}
-            <div className="mb-8 flex items-center gap-3 lg:hidden">
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 font-bold">
-                PR
-              </div>
-
-              <div>
-                <h2 className="font-bold">Property Rental Manager</h2>
-                <p className="text-xs text-slate-500">Find. Rent. Manage.</p>
-              </div>
+        {/* Right Form Panel */}
+        <div className="flex flex-col items-center justify-center px-5 py-10 sm:px-8 lg:col-span-7">
+          <div className="w-full max-w-[520px]">
+            <div className="mb-7 flex justify-center lg:hidden">
+              <BrandLogo subtitle="AI Property Rental Manager" />
             </div>
 
-            <div className="mb-7">
-              <p className="mb-2 text-sm font-medium text-indigo-400">
-                Get started
-              </p>
-
-              <h2 className="text-3xl font-bold">Create your account</h2>
-
-              <p className="mt-3 text-sm leading-6 text-slate-400">
-                Tell us who you are and we'll set up your dashboard.
-              </p>
-            </div>
-
-            <form className="space-y-4" onSubmit={submitHandler}>
-              {/* Role Selection */}
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
-                  I want to
-                </label>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => selectRole("user")}
-                    className={`flex items-center justify-center gap-2 rounded-2xl border py-3.5 text-sm font-medium transition ${
-                      formData.role === "user"
-                        ? "border-indigo-500 bg-indigo-500/10 text-indigo-300"
-                        : "border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700"
-                    }`}
-                  >
-                    <FiHome size={16} />
-                    Rent a Property
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => selectRole("owner")}
-                    className={`flex items-center justify-center gap-2 rounded-2xl border py-3.5 text-sm font-medium transition ${
-                      formData.role === "owner"
-                        ? "border-indigo-500 bg-indigo-500/10 text-indigo-300"
-                        : "border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-700"
-                    }`}
-                  >
-                    <FiKey size={16} />
-                    List Properties
-                  </button>
-                </div>
+            <div className="card-surface rounded-2xl p-6 sm:p-8">
+              <div className="mb-6">
+                <p className="text-xs font-semibold uppercase tracking-wider text-teal-700">
+                  Get started
+                </p>
+                <h2 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-slate-900">
+                  Create your account
+                </h2>
+                <p className="mt-1.5 text-sm text-slate-500">
+                  Choose your role and set up your profile in seconds.
+                </p>
               </div>
 
-              {/* Profile Image */}
-              <div className="flex items-center gap-4">
-                <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-dashed border-slate-700 bg-slate-900 text-slate-500">
-                  {preview ? (
-                    <img
-                      src={preview}
-                      alt="Profile preview"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <FiCamera size={22} />
-                  )}
-                </div>
-
+              <form className="space-y-4" onSubmit={submitHandler}>
+                {/* Role Selection */}
                 <div>
-                  <input
-                    id="profileImage"
-                    type="file"
-                    accept="image/jpeg,image/jpg,image/png,image/webp"
-                    className="hidden"
-                    onChange={changeImageHandler}
-                  />
-
-                  <label
-                    htmlFor="profileImage"
-                    className="cursor-pointer text-sm font-semibold text-indigo-400 hover:text-indigo-300"
-                  >
-                    Upload profile photo
+                  <label className="mb-2 block text-xs font-semibold text-slate-700">
+                    I want to
                   </label>
 
-                  <p className="mt-1 text-xs text-slate-600">
-                    JPG, PNG, WEBP up to 2MB
-                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => selectRole("user")}
+                      className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition cursor-pointer ${
+                        formData.role === "user"
+                          ? "border-teal-600 bg-teal-50/70 ring-2 ring-teal-600/15"
+                          : "border-slate-200 bg-white hover:border-slate-300"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                          formData.role === "user"
+                            ? "bg-teal-700 text-white"
+                            : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        <FiHome size={16} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-slate-900">
+                          Rent a Property
+                        </span>
+                        <span className="block text-[11px] text-slate-500">
+                          Renter account
+                        </span>
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => selectRole("owner")}
+                      className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition cursor-pointer ${
+                        formData.role === "owner"
+                          ? "border-teal-600 bg-teal-50/70 ring-2 ring-teal-600/15"
+                          : "border-slate-200 bg-white hover:border-slate-300"
+                      }`}
+                    >
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                          formData.role === "owner"
+                            ? "bg-teal-700 text-white"
+                            : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        <FiKey size={16} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-semibold text-slate-900">
+                          List Properties
+                        </span>
+                        <span className="block text-[11px] text-slate-500">
+                          Owner account
+                        </span>
+                      </span>
+                    </button>
+                  </div>
                 </div>
-              </div>
 
-              {/* Full Name */}
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
-                  Full name
-                </label>
+                {/* Profile Image Upload */}
+                <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+                  <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-white text-slate-400">
+                    {preview ? (
+                      <>
+                        <img
+                          src={preview}
+                          alt="Profile preview"
+                          className="h-full w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={removeImage}
+                          className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900/75 text-white hover:bg-slate-900"
+                          aria-label="Remove image"
+                        >
+                          <FiX size={11} />
+                        </button>
+                      </>
+                    ) : (
+                      <FiCamera size={20} />
+                    )}
+                  </div>
 
-                <div className="relative">
-                  <FiUser className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+                  <div className="min-w-0">
+                    <input
+                      id="profileImage"
+                      type="file"
+                      accept="image/jpeg,image/jpg,image/png,image/webp"
+                      className="hidden"
+                      onChange={changeImageHandler}
+                    />
+                    <label
+                      htmlFor="profileImage"
+                      className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-teal-700 transition hover:text-teal-800"
+                    >
+                      {preview ? "Change profile photo" : "Upload profile photo"}
+                    </label>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      Optional · JPG, PNG or WEBP up to 2MB
+                    </p>
+                  </div>
+                </div>
 
-                  <input
-                    type="text"
-                    placeholder="Enter your full name"
-                    className="w-full rounded-2xl border border-slate-800 bg-slate-900/70 py-3.5 pl-11 pr-4 text-sm outline-none transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
-                    value={formData.fullName}
-                    name="fullName"
+                {/* Full Name + Phone */}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="signup-name"
+                      className="mb-1.5 block text-xs font-semibold text-slate-700"
+                    >
+                      Full name
+                    </label>
+                    <div className="relative">
+                      <FiUser
+                        size={15}
+                        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                      />
+                      <input
+                        id="signup-name"
+                        type="text"
+                        placeholder="Aarav Sharma"
+                        className="input-field py-2.5 pl-10 pr-3.5"
+                        value={formData.fullName}
+                        name="fullName"
+                        onChange={changeHandler}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="signup-phone"
+                      className="mb-1.5 block text-xs font-semibold text-slate-700"
+                    >
+                      Phone number
+                    </label>
+                    <div className="relative">
+                      <FiPhone
+                        size={15}
+                        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                      />
+                      <input
+                        id="signup-phone"
+                        type="tel"
+                        placeholder="9876543210"
+                        className="input-field py-2.5 pl-10 pr-3.5"
+                        value={formData.phone}
+                        name="phone"
+                        onChange={changeHandler}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Email */}
+                <div>
+                  <label
+                    htmlFor="signup-email"
+                    className="mb-1.5 block text-xs font-semibold text-slate-700"
+                  >
+                    Email address
+                  </label>
+                  <div className="relative">
+                    <FiMail
+                      size={15}
+                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                    />
+                    <input
+                      id="signup-email"
+                      type="email"
+                      placeholder="you@example.com"
+                      className="input-field py-2.5 pl-10 pr-4"
+                      value={formData.email}
+                      name="email"
+                      onChange={changeHandler}
+                    />
+                  </div>
+                </div>
+
+                {/* Password */}
+                <div>
+                  <label
+                    htmlFor="signup-password"
+                    className="mb-1.5 block text-xs font-semibold text-slate-700"
+                  >
+                    Password
+                  </label>
+                  <div className="relative">
+                    <FiLock
+                      size={15}
+                      className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                    />
+                    <input
+                      id="signup-password"
+                      type={showPassword ? "text" : "password"}
+                      placeholder="Create a strong password"
+                      className="input-field py-2.5 pl-10 pr-11"
+                      value={formData.password}
+                      name="password"
+                      onChange={changeHandler}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition hover:text-slate-600"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                      {showPassword ? <FiEyeOff size={16} /> : <FiEye size={16} />}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Bio */}
+                <div>
+                  <label
+                    htmlFor="signup-bio"
+                    className="mb-1.5 block text-xs font-semibold text-slate-700"
+                  >
+                    Short bio{" "}
+                    <span className="font-normal text-slate-400">
+                      (optional)
+                    </span>
+                  </label>
+                  <textarea
+                    id="signup-bio"
+                    rows="2"
+                    placeholder="Tell us a little about yourself..."
+                    className="input-field resize-none px-3.5 py-2.5"
+                    value={formData.bio}
+                    name="bio"
                     onChange={changeHandler}
                   />
                 </div>
-              </div>
 
-              {/* Email */}
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
-                  Email address
-                </label>
+                {/* Submit */}
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="btn-primary group mt-2 w-full py-3"
+                >
+                  {loading ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                      Creating account...
+                    </>
+                  ) : (
+                    <>
+                      Create Account
+                      <FiArrowRight
+                        size={16}
+                        className="transition-transform group-hover:translate-x-0.5"
+                      />
+                    </>
+                  )}
+                </button>
+              </form>
 
-                <div className="relative">
-                  <FiMail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-
-                  <input
-                    type="email"
-                    placeholder="you@example.com"
-                    className="w-full rounded-2xl border border-slate-800 bg-slate-900/70 py-3.5 pl-11 pr-4 text-sm outline-none transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
-                    value={formData.email}
-                    name="email"
-                    onChange={changeHandler}
-                  />
-                </div>
-              </div>
-
-              {/* Phone */}
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
-                  Phone number
-                </label>
-
-                <div className="relative">
-                  <FiPhone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-
-                  <input
-                    type="tel"
-                    placeholder="Enter phone number"
-                    className="w-full rounded-2xl border border-slate-800 bg-slate-900/70 py-3.5 pl-11 pr-4 text-sm outline-none transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
-                    value={formData.phone}
-                    name="phone"
-                    onChange={changeHandler}
-                  />
-                </div>
-              </div>
-
-              {/* Password */}
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
-                  Password
-                </label>
-
-                <div className="relative">
-                  <FiLock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
-
-                  <input
-                    type="password"
-                    placeholder="Create a strong password"
-                    className="w-full rounded-2xl border border-slate-800 bg-slate-900/70 py-3.5 pl-11 pr-4 text-sm outline-none transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
-                    value={formData.password}
-                    name="password"
-                    onChange={changeHandler}
-                  />
-                </div>
-              </div>
-
-              {/* Bio */}
-              <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
-                  Short bio
-                  <span className="ml-2 text-xs text-slate-600">Optional</span>
-                </label>
-
-                <textarea
-                  rows="3"
-                  placeholder="Tell us a little about yourself..."
-                  className="w-full resize-none rounded-2xl border border-slate-800 bg-slate-900/70 px-4 py-3.5 text-sm outline-none transition placeholder:text-slate-600 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
-                  value={formData.bio}
-                  name="bio"
-                  onChange={changeHandler}
-                />
-              </div>
-
-              {/* Button */}
-              <button
-                type="submit"
-                className="group mt-2 flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 py-3.5 text-sm font-semibold transition hover:bg-indigo-500 active:scale-[0.99]"
-              >
-                Create Account
-                <FiArrowRight className="transition-transform group-hover:translate-x-1" />
-              </button>
-            </form>
-
-            <p className="mt-7 text-center text-sm text-slate-500">
-              Already have an account?{" "}
-              <Link
-                to="/login"
-                className="font-semibold text-indigo-400 hover:text-indigo-300"
-              >
-                Sign in
-              </Link>
-            </p>
+              <p className="mt-6 text-center text-sm text-slate-600">
+                Already have an account?{" "}
+                <Link
+                  to="/login"
+                  className="font-semibold text-teal-700 transition hover:text-teal-800 hover:underline"
+                >
+                  Sign in
+                </Link>
+              </p>
+            </div>
           </div>
         </div>
       </div>

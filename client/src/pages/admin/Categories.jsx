@@ -1,8 +1,13 @@
-import { FiEdit2, FiTrash2 } from "react-icons/fi";
+import { FiEdit2, FiTrash2, FiTag, FiPlus, FiSave, FiX } from "react-icons/fi";
 import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import api from "../../services/api";
-import Navbar from "../../components/Navbar";
+import AppLayout from "../../components/AppLayout";
+import PageHeader from "../../components/PageHeader";
+import StatusBadge from "../../components/StatusBadge";
+import EmptyState from "../../components/EmptyState";
+import ConfirmModal from "../../components/ConfirmModal";
+import { ListSkeleton } from "../../components/Skeleton";
 
 const emptyForm = { categoryName: "", description: "", status: "active" };
 
@@ -13,6 +18,8 @@ const Categories = () => {
 
   const [formData, setFormData] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     fetchCategories();
@@ -22,8 +29,6 @@ const Categories = () => {
     try {
       setLoading(true);
       const res = await api.get("/categories/all-categories");
-      console.log(res);
-      
       setCategories(res.data.category || []);
     } catch (error) {
       if (error.response?.status !== 404) {
@@ -78,42 +83,60 @@ const Categories = () => {
     }
   };
 
-  const deleteCategory = async (id) => {
-    const confirmed = window.confirm("Delete this category?");
-    if (!confirmed) return;
-
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      const res = await api.delete(`/categories/delete/${id}`);
+      setDeleting(true);
+      const res = await api.delete(`/categories/delete/${deleteTarget._id}`);
       toast.success(res.data.msg || "Category Deleted Successfully");
-      setCategories((prev) => prev.filter((c) => c._id !== id));
-      if (editingId === id) cancelEdit();
+      setCategories((prev) => prev.filter((c) => c._id !== deleteTarget._id));
+      if (editingId === deleteTarget._id) cancelEdit();
+      setDeleteTarget(null);
     } catch (error) {
       toast.error(error.response?.data?.msg || "Failed to delete category");
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
-      <Navbar />
+    <AppLayout maxWidth="max-w-5xl">
+      <PageHeader
+        eyebrow="Administration"
+        title="Manage Categories"
+        description="Configure property categories available when owners create or update listings."
+      />
 
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-bold">Manage Categories</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Property categories that owners can choose from.
-        </p>
+      {/* Add / Edit Form */}
+      <form
+        onSubmit={submitHandler}
+        className={`card-surface mb-7 rounded-2xl p-6 ${
+          editingId ? "border-teal-300 ring-2 ring-teal-500/10" : ""
+        }`}
+      >
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="font-display text-sm font-semibold text-slate-900">
+            {editingId ? "Edit Category" : "Add New Category"}
+          </h2>
+          {editingId && (
+            <button
+              type="button"
+              onClick={cancelEdit}
+              className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 cursor-pointer"
+            >
+              <FiX size={14} /> Cancel edit
+            </button>
+          )}
+        </div>
 
-        {/* Add / Edit form */}
-        <form
-          onSubmit={submitHandler}
-          className="mt-6 grid gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:grid-cols-4"
-        >
+        <div className="grid gap-3.5 sm:grid-cols-4">
           <input
             type="text"
             name="categoryName"
-            placeholder="Category name"
+            placeholder="Category name (e.g. 2BHK Apartment)"
             value={formData.categoryName}
             onChange={changeHandler}
-            className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5 text-sm outline-none placeholder:text-slate-600 focus:border-indigo-500"
+            className="input-field px-3.5 py-2.5"
           />
           <input
             type="text"
@@ -121,100 +144,113 @@ const Categories = () => {
             placeholder="Description (min 10 characters)"
             value={formData.description}
             onChange={changeHandler}
-            className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5 text-sm outline-none placeholder:text-slate-600 focus:border-indigo-500 sm:col-span-2"
+            className="input-field px-3.5 py-2.5 sm:col-span-2"
           />
           <select
             name="status"
             value={formData.status}
             onChange={changeHandler}
-            className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5 text-sm text-slate-300 outline-none focus:border-indigo-500"
+            className="input-field px-3.5 py-2.5 text-slate-700"
           >
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
           </select>
+        </div>
 
-          <div className="flex gap-2 sm:col-span-4">
+        <div className="mt-4 flex justify-end gap-2.5">
+          {editingId && (
             <button
-              type="submit"
-              disabled={saving}
-              className="flex-1 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold transition hover:bg-indigo-500 disabled:opacity-60"
+              type="button"
+              onClick={cancelEdit}
+              className="btn-secondary px-4 py-2 text-xs font-semibold"
             >
-              {saving
-                ? "Saving..."
-                : editingId
-                  ? "Update Category"
-                  : "Add Category"}
+              Cancel
             </button>
-
-            {/* FUNCTIONALITY: Cancel only shows while editing */}
-            {editingId && (
-              <button
-                type="button"
-                onClick={cancelEdit}
-                className="rounded-xl border border-slate-800 px-5 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-800"
-              >
-                Cancel
-              </button>
+          )}
+          <button
+            type="submit"
+            disabled={saving}
+            className="btn-primary px-5 py-2.5 text-xs"
+          >
+            {saving ? (
+              <>
+                <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                Saving...
+              </>
+            ) : editingId ? (
+              <>
+                <FiSave size={14} />
+                Update Category
+              </>
+            ) : (
+              <>
+                <FiPlus size={14} />
+                Add Category
+              </>
             )}
-          </div>
-        </form>
+          </button>
+        </div>
+      </form>
 
-        {/* List */}
-        {loading ? (
-          <p className="mt-10 text-center text-sm text-slate-500">
-            Loading categories...
-          </p>
-        ) : categories.length === 0 ? (
-          <p className="mt-10 text-center text-sm text-slate-500">
-            No categories yet. Add your first one above.
-          </p>
-        ) : (
-          <div className="mt-6 space-y-3">
-            {categories.map((cat) => (
-              <div
-                key={cat._id}
-                className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:flex-row sm:items-center"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-semibold">{cat.categoryName}</h3>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize ${
-                        cat.status === "active"
-                          ? "bg-emerald-500/10 text-emerald-400"
-                          : "bg-slate-700 text-slate-400"
-                      }`}
-                    >
-                      {cat.status}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {cat.description}
-                  </p>
+      {/* Category List */}
+      {loading ? (
+        <ListSkeleton count={4} />
+      ) : categories.length === 0 ? (
+        <EmptyState
+          icon={FiTag}
+          title="No categories yet"
+          description="Add your first property category using the form above."
+        />
+      ) : (
+        <div className="space-y-3">
+          {categories.map((cat) => (
+            <div
+              key={cat._id}
+              className="card-surface flex flex-col justify-between gap-4 rounded-2xl p-5 transition hover:border-slate-300 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h3 className="font-display text-[15px] font-semibold text-slate-900">
+                    {cat.categoryName}
+                  </h3>
+                  <StatusBadge status={cat.status} withDot />
                 </div>
-
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => startEdit(cat)}
-                    className="flex items-center gap-1.5 rounded-lg border border-slate-800 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-800"
-                  >
-                    <FiEdit2 size={13} />
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => deleteCategory(cat._id)}
-                    className="flex items-center gap-1.5 rounded-lg border border-red-500/20 px-3 py-1.5 text-xs font-medium text-red-400 transition hover:bg-red-500/10"
-                  >
-                    <FiTrash2 size={13} />
-                    Delete
-                  </button>
-                </div>
+                <p className="mt-1 text-sm text-slate-500">{cat.description}</p>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => startEdit(cat)}
+                  className="btn-secondary px-3.5 py-1.5 text-xs font-semibold"
+                >
+                  <FiEdit2 size={13} />
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDeleteTarget(cat)}
+                  className="btn-danger px-3.5 py-1.5 text-xs font-semibold"
+                >
+                  <FiTrash2 size={13} />
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete category?"
+        description={`Are you sure you want to delete "${deleteTarget?.categoryName || "this category"}"?`}
+        confirmLabel="Delete Category"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </AppLayout>
   );
 };
 

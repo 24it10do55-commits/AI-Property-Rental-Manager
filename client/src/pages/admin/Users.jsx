@@ -1,22 +1,22 @@
-import { FiUser, FiTrash2 } from "react-icons/fi";
+import { FiUser, FiTrash2, FiUsers } from "react-icons/fi";
 import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import api, { imageUrl } from "../../services/api";
-import Navbar from "../../components/Navbar";
-
-const roleStyles = {
-  user: "bg-sky-500/10 text-sky-400",
-  owner: "bg-amber-500/10 text-amber-400",
-  admin: "bg-indigo-500/10 text-indigo-400",
-};
+import AppLayout from "../../components/AppLayout";
+import PageHeader from "../../components/PageHeader";
+import StatusBadge from "../../components/StatusBadge";
+import EmptyState from "../../components/EmptyState";
+import ConfirmModal from "../../components/ConfirmModal";
+import { TableSkeleton } from "../../components/Skeleton";
 
 const tabs = ["all", "user", "owner", "admin"];
 
 const Users = () => {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
-
   const [activeTab, setActiveTab] = useState("all");
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     fetchUsers();
@@ -41,75 +41,77 @@ const Users = () => {
     }
   };
 
-  const deleteUser = async (id) => {
-    const confirmed = window.confirm("Delete this user permanently?");
-    if (!confirmed) return;
-
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      const res = await api.delete(`/users/delete-user/${id}`);
+      setDeleting(true);
+      const res = await api.delete(`/users/delete-user/${deleteTarget._id}`);
       toast.success(res.data.msg || "User Deleted Successfully");
-      setUsers((prev) => prev.filter((u) => u._id !== id));
+      setUsers((prev) => prev.filter((u) => u._id !== deleteTarget._id));
+      setDeleteTarget(null);
     } catch (error) {
       toast.error(error.response?.data?.msg || "Failed to delete user");
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
-      <Navbar />
+    <AppLayout>
+      <PageHeader
+        eyebrow="Administration"
+        title="Manage Users"
+        description="View registered renters, property owners, and administrators across the platform."
+      />
 
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-bold">Manage Users</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          View and remove users and property owners.
-        </p>
+      {/* Segmented Role Tabs */}
+      <div className="mb-6 inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+        {tabs.map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            onClick={() => setActiveTab(tab)}
+            className={`rounded-lg px-4 py-1.5 text-xs font-semibold capitalize transition cursor-pointer ${
+              activeTab === tab
+                ? "bg-slate-900 text-white shadow-xs"
+                : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+            }`}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
 
-        {/* Role filter tabs */}
-        <div className="mt-6 flex flex-wrap gap-2">
-          {tabs.map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`rounded-xl px-4 py-2 text-sm font-medium capitalize transition ${
-                activeTab === tab
-                  ? "bg-indigo-600 text-white"
-                  : "border border-slate-800 bg-slate-900 text-slate-400 hover:text-white"
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
-
-        {loading ? (
-          <p className="mt-10 text-center text-sm text-slate-500">
-            Loading users...
-          </p>
-        ) : users.length === 0 ? (
-          <p className="mt-10 text-center text-sm text-slate-500">
-            No users found.
-          </p>
-        ) : (
-          <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/60">
-            <table className="w-full min-w-150 text-left text-sm">
-              <thead className="border-b border-slate-800 text-xs uppercase tracking-wide text-slate-500">
+      {loading ? (
+        <TableSkeleton rows={6} />
+      ) : users.length === 0 ? (
+        <EmptyState
+          icon={FiUsers}
+          title="No users found"
+          description="There are no accounts matching the selected role filter."
+        />
+      ) : (
+        <div className="card-surface overflow-hidden rounded-2xl">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">User</th>
-                  <th className="px-4 py-3">Phone</th>
-                  <th className="px-4 py-3">Role</th>
-                  <th className="px-4 py-3 text-right">Action</th>
+                  <th className="px-5 py-3.5">User</th>
+                  <th className="px-5 py-3.5">Phone</th>
+                  <th className="px-5 py-3.5">Role</th>
+                  <th className="px-5 py-3.5 text-right">Action</th>
                 </tr>
               </thead>
 
-              <tbody>
+              <tbody className="divide-y divide-slate-100">
                 {users.map((user) => (
                   <tr
                     key={user._id}
-                    className="border-b border-slate-800/60 last:border-0"
+                    className="transition-colors hover:bg-slate-50/70"
                   >
-                    <td className="px-4 py-3">
+                    <td className="px-5 py-3.5">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-800 text-slate-500">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 text-slate-400">
                           {user.profileImage ? (
                             <img
                               src={imageUrl(user.profileImage)}
@@ -120,29 +122,36 @@ const Users = () => {
                             <FiUser size={15} />
                           )}
                         </div>
-                        <div>
-                          <p className="font-medium">{user.fullName}</p>
-                          <p className="text-xs text-slate-500">{user.email}</p>
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-slate-900">
+                            {user.fullName}
+                          </p>
+                          <p className="truncate text-xs text-slate-500">
+                            {user.email}
+                          </p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-slate-400">{user.phone}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-medium capitalize ${roleStyles[user.role]}`}
-                      >
-                        {user.role}
-                      </span>
+                    <td className="px-5 py-3.5 text-sm text-slate-600 tabular-nums">
+                      {user.phone}
                     </td>
-                    <td className="px-4 py-3 text-right">
-                      {user.role !== "admin" && (
+                    <td className="px-5 py-3.5">
+                      <StatusBadge status={user.role} withDot />
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      {user.role !== "admin" ? (
                         <button
-                          onClick={() => deleteUser(user._id)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/20 px-3 py-1.5 text-xs font-medium text-red-400 transition hover:bg-red-500/10"
+                          type="button"
+                          onClick={() => setDeleteTarget(user)}
+                          className="btn-danger px-3 py-1.5 text-xs font-semibold"
                         >
                           <FiTrash2 size={13} />
                           Delete
                         </button>
+                      ) : (
+                        <span className="text-xs font-medium text-slate-400">
+                          Protected
+                        </span>
                       )}
                     </td>
                   </tr>
@@ -150,9 +159,19 @@ const Users = () => {
               </tbody>
             </table>
           </div>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+
+      <ConfirmModal
+        open={Boolean(deleteTarget)}
+        title="Delete user permanently?"
+        description={`Are you sure you want to remove "${deleteTarget?.fullName || "this user"}" (${deleteTarget?.email || ""})? This cannot be undone.`}
+        confirmLabel="Delete User"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </AppLayout>
   );
 };
 

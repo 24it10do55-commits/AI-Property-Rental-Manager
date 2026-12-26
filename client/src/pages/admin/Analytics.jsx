@@ -1,32 +1,33 @@
-import { FiClock, FiCheckCircle, FiXCircle } from "react-icons/fi";
+import { FiFileText, FiHome, FiBarChart2 } from "react-icons/fi";
 import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import api from "../../services/api";
-import Navbar from "../../components/Navbar";
+import AppLayout from "../../components/AppLayout";
+import PageHeader from "../../components/PageHeader";
+import StatusBadge from "../../components/StatusBadge";
+import EmptyState from "../../components/EmptyState";
+import { ListSkeleton } from "../../components/Skeleton";
 
-const Bar = ({ label, value, total, color }) => (
-  <div>
-    <div className="mb-1.5 flex justify-between text-xs">
-      <span className="text-slate-400">{label}</span>
-      <span className="font-medium text-slate-300">{value}</span>
-    </div>
-    <div className="h-2 overflow-hidden rounded-full bg-slate-800">
-      <div
-        className={`h-full rounded-full ${color}`}
-        style={{ width: `${total ? (value / total) * 100 : 0}%` }}
-      />
-    </div>
-  </div>
-);
+const Bar = ({ label, value, total, color }) => {
+  const pct = total ? Math.round((value / total) * 100) : 0;
 
-const statusStyles = {
-  pending: { text: "text-amber-400", bg: "bg-amber-500/10", Icon: FiClock },
-  approved: {
-    text: "text-emerald-400",
-    bg: "bg-emerald-500/10",
-    Icon: FiCheckCircle,
-  },
-  rejected: { text: "text-red-400", bg: "bg-red-500/10", Icon: FiXCircle },
+  return (
+    <div>
+      <div className="mb-1.5 flex items-center justify-between text-xs">
+        <span className="font-medium text-slate-600">{label}</span>
+        <span className="tabular-nums font-semibold text-slate-900">
+          {value}{" "}
+          <span className="font-normal text-slate-400">({pct}%)</span>
+        </span>
+      </div>
+      <div className="h-2.5 overflow-hidden rounded-full bg-slate-100">
+        <div
+          className={`h-full rounded-full transition-all duration-500 ${color}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
 };
 
 const tabs = ["all", "pending", "approved", "rejected"];
@@ -73,19 +74,34 @@ const Analytics = () => {
   const r = stats?.rentalRequests;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
-      <Navbar />
+    <AppLayout>
+      <PageHeader
+        eyebrow="Administration"
+        title="Platform Analytics"
+        description="Status distributions for properties and rental requests across the system."
+      />
 
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-bold">Analytics</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Platform statistics and all rental requests.
-        </p>
+      {stats && (
+        <div className="mb-8 grid gap-5 md:grid-cols-2">
+          <div className="card-surface rounded-2xl p-6">
+            <div className="mb-5 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-teal-100 bg-teal-50 text-teal-700">
+                  <FiHome size={17} />
+                </span>
+                <div>
+                  <h2 className="font-display text-sm font-semibold text-slate-900">
+                    Properties by Status
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    {p?.totalProperties || 0} total listings
+                  </p>
+                </div>
+              </div>
+              <FiBarChart2 size={16} className="text-slate-300" />
+            </div>
 
-        {stats && (
-          <div className="mt-6 grid gap-5 md:grid-cols-2">
-            <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <h2 className="font-semibold">Properties by status</h2>
+            <div className="space-y-4">
               <Bar
                 label="Available"
                 value={p?.availableProperties || 0}
@@ -96,18 +112,36 @@ const Analytics = () => {
                 label="Rented"
                 value={p?.rentedProperties || 0}
                 total={p?.totalProperties || 0}
-                color="bg-amber-500"
+                color="bg-sky-500"
               />
               <Bar
                 label="Inactive"
                 value={p?.inactiveProperties || 0}
                 total={p?.totalProperties || 0}
-                color="bg-slate-500"
+                color="bg-slate-400"
               />
             </div>
+          </div>
 
-            <div className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-              <h2 className="font-semibold">Rental requests by status</h2>
+          <div className="card-surface rounded-2xl p-6">
+            <div className="mb-5 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-amber-100 bg-amber-50 text-amber-700">
+                  <FiFileText size={17} />
+                </span>
+                <div>
+                  <h2 className="font-display text-sm font-semibold text-slate-900">
+                    Rental Requests by Status
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    {r?.totalRentalRequests || 0} total requests
+                  </p>
+                </div>
+              </div>
+              <FiBarChart2 size={16} className="text-slate-300" />
+            </div>
+
+            <div className="space-y-4">
               <Bar
                 label="Pending"
                 value={r?.pendingRequests || 0}
@@ -124,69 +158,78 @@ const Analytics = () => {
                 label="Rejected"
                 value={r?.rejectedRequests || 0}
                 total={r?.totalRentalRequests || 0}
-                color="bg-red-500"
+                color="bg-rose-500"
               />
             </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Rental requests overview */}
-        <h2 className="mt-8 text-lg font-semibold">All Rental Requests</h2>
+      {/* All Rental Requests */}
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="font-display text-lg font-semibold text-slate-900">
+          All Rental Requests
+        </h2>
 
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="inline-flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
           {tabs.map((tab) => (
             <button
               key={tab}
+              type="button"
               onClick={() => setActiveTab(tab)}
-              className={`rounded-xl px-4 py-2 text-sm font-medium capitalize transition ${
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold capitalize transition cursor-pointer ${
                 activeTab === tab
-                  ? "bg-indigo-600 text-white"
-                  : "border border-slate-800 bg-slate-900 text-slate-400 hover:text-white"
+                  ? "bg-slate-900 text-white shadow-xs"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
               }`}
             >
               {tab}
             </button>
           ))}
         </div>
-
-        {loading ? (
-          <p className="mt-8 text-center text-sm text-slate-500">
-            Loading requests...
-          </p>
-        ) : requests.length === 0 ? (
-          <p className="mt-8 text-center text-sm text-slate-500">
-            No rental requests found.
-          </p>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {requests.map((req) => {
-              const { text, bg, Icon } = statusStyles[req.status];
-              return (
-                <div
-                  key={req._id}
-                  className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:flex-row sm:items-center"
-                >
-                  <div>
-                    <h3 className="font-semibold">{req.propertyId?.title}</h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Requested by {req.userId?.fullName} • Owner:{" "}
-                      {req.ownerId?.fullName}
-                    </p>
-                  </div>
-
-                  <span
-                    className={`flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium capitalize ${bg} ${text}`}
-                  >
-                    <Icon size={13} />
-                    {req.status}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </div>
-    </div>
+
+      {loading ? (
+        <ListSkeleton count={4} />
+      ) : requests.length === 0 ? (
+        <EmptyState
+          icon={FiFileText}
+          title="No rental requests found"
+          description="There are no rental requests matching the selected status filter."
+        />
+      ) : (
+        <div className="card-surface divide-y divide-slate-100 rounded-2xl">
+          {requests.map((req) => (
+            <div
+              key={req._id}
+              className="flex flex-col justify-between gap-3 p-5 transition-colors hover:bg-slate-50/60 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0">
+                <h3 className="truncate font-display text-[15px] font-semibold text-slate-900">
+                  {req.propertyId?.title}
+                </h3>
+                <p className="mt-1 text-xs text-slate-500">
+                  Requested by{" "}
+                  <span className="font-medium text-slate-700">
+                    {req.userId?.fullName}
+                  </span>{" "}
+                  <span className="text-slate-300">•</span> Owner:{" "}
+                  <span className="font-medium text-slate-700">
+                    {req.ownerId?.fullName}
+                  </span>
+                </p>
+              </div>
+
+              <StatusBadge
+                status={req.status}
+                withIcon
+                className="w-fit px-3 py-1 text-xs"
+              />
+            </div>
+          ))}
+        </div>
+      )}
+    </AppLayout>
   );
 };
 

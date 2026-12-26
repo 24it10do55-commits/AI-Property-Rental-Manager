@@ -7,6 +7,14 @@ import { ToastContainer } from "react-toastify";
 createRoot(document.getElementById("root")).render(
   <BrowserRouter>
     <App />
-    <ToastContainer autoClose={2000} theme="dark" />
+    <ToastContainer
+      position="top-right"
+      autoClose={2500}
+      theme="light"
+      hideProgressBar={false}
+      newestOnTop
+      closeOnClick
+      pauseOnHover
+    />
   </BrowserRouter>,
 );

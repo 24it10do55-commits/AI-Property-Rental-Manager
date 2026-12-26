@@ -1,8 +1,25 @@
-import { FiUsers, FiHome, FiGrid, FiFileText } from "react-icons/fi";
+import { Link } from "react-router-dom";
+import {
+  FiUsers,
+  FiHome,
+  FiTag,
+  FiFileText,
+  FiArrowRight,
+  FiBarChart2,
+} from "react-icons/fi";
 import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import api from "../../services/api";
-import Navbar from "../../components/Navbar";
+import AppLayout from "../../components/AppLayout";
+import PageHeader from "../../components/PageHeader";
+import { StatCardSkeleton } from "../../components/Skeleton";
+
+const toneMap = {
+  teal: "bg-teal-50 text-teal-700 border-teal-100",
+  emerald: "bg-emerald-50 text-emerald-700 border-emerald-100",
+  sky: "bg-sky-50 text-sky-700 border-sky-100",
+  amber: "bg-amber-50 text-amber-700 border-amber-100",
+};
 
 const AdminDashboard = () => {
   const [stats, setStats] = useState(null);
@@ -29,8 +46,12 @@ const AdminDashboard = () => {
   const groups = stats
     ? [
         {
-          title: "Users",
+          title: "Users & Owners",
+          subtitle: "Registered platform accounts",
           Icon: FiUsers,
+          tone: "sky",
+          to: "/admin/users",
+          cta: "Manage users",
           items: [
             { label: "Total Users", value: stats.users?.totalUsers || 0 },
             { label: "Total Owners", value: stats.users?.totalOwners || 0 },
@@ -38,7 +59,11 @@ const AdminDashboard = () => {
         },
         {
           title: "Categories",
-          Icon: FiGrid,
+          subtitle: "Active listing classifications",
+          Icon: FiTag,
+          tone: "teal",
+          to: "/admin/categories",
+          cta: "Manage categories",
           items: [
             {
               label: "Total Categories",
@@ -48,7 +73,11 @@ const AdminDashboard = () => {
         },
         {
           title: "Properties",
+          subtitle: "Listings across all property owners",
           Icon: FiHome,
+          tone: "emerald",
+          to: "/admin/properties",
+          cta: "View properties",
           items: [
             { label: "Total", value: stats.properties?.totalProperties || 0 },
             {
@@ -64,7 +93,11 @@ const AdminDashboard = () => {
         },
         {
           title: "Rental Requests",
+          subtitle: "Request lifecycle overview",
           Icon: FiFileText,
+          tone: "amber",
+          to: "/admin/analytics",
+          cta: "Open analytics",
           items: [
             {
               label: "Total",
@@ -88,52 +121,88 @@ const AdminDashboard = () => {
     : [];
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
-      <Navbar />
+    <AppLayout>
+      <PageHeader
+        eyebrow="Admin Workspace"
+        title="Platform Overview"
+        description="Real-time metrics across users, listings, categories, and rental requests."
+        actions={
+          <Link to="/admin/analytics" className="btn-primary px-4 py-2.5">
+            <FiBarChart2 size={15} />
+            View Analytics
+          </Link>
+        }
+      />
 
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-bold">Admin Dashboard</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Overview of everything happening on the platform.
-        </p>
-
-        {loading ? (
-          <p className="mt-10 text-center text-sm text-slate-500">
-            Loading stats...
-          </p>
-        ) : (
-          <div className="mt-6 grid gap-5 lg:grid-cols-2">
-            {groups.map(({ title, Icon, items }) => (
-              <div
-                key={title}
-                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5"
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-400">
-                    <Icon size={16} />
+      {loading ? (
+        <div className="space-y-6">
+          <StatCardSkeleton count={4} />
+          <div className="grid gap-5 lg:grid-cols-2">
+            <div className="skeleton h-44 rounded-2xl" />
+            <div className="skeleton h-44 rounded-2xl" />
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-5 lg:grid-cols-2">
+          {groups.map(({ title, subtitle, Icon, tone, items, to, cta }) => (
+            <div
+              key={title}
+              className="card-surface flex flex-col justify-between rounded-2xl p-6"
+            >
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`flex h-10 w-10 items-center justify-center rounded-xl border ${toneMap[tone]}`}
+                    >
+                      <Icon size={18} />
+                    </div>
+                    <div>
+                      <h2 className="font-display text-base font-semibold text-slate-900">
+                        {title}
+                      </h2>
+                      <p className="text-xs text-slate-500">{subtitle}</p>
+                    </div>
                   </div>
-                  <h2 className="font-semibold">{title}</h2>
+
+                  <Link
+                    to={to}
+                    className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-800"
+                  >
+                    {cta}
+                    <FiArrowRight size={13} />
+                  </Link>
                 </div>
 
-                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div
+                  className={`mt-5 grid gap-3 ${
+                    items.length === 1
+                      ? "grid-cols-1"
+                      : items.length === 2
+                        ? "grid-cols-2"
+                        : "grid-cols-2 sm:grid-cols-4"
+                  }`}
+                >
                   {items.map((item) => (
                     <div
                       key={item.label}
-                      className="rounded-xl border border-slate-800 bg-slate-950 p-3"
+                      className="rounded-xl border border-slate-200/70 bg-slate-50/70 p-4"
                     >
-                      <p className="text-2xl font-bold">{item.value}</p>
-                      <p className="mt-0.5 text-xs text-slate-500">
+                      <p className="tabular-nums font-display text-2xl font-bold text-slate-900">
+                        {item.value}
+                      </p>
+                      <p className="mt-1 text-xs font-medium text-slate-500">
                         {item.label}
                       </p>
                     </div>
                   ))}
                 </div>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </AppLayout>
   );
 };
 

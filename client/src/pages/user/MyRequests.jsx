@@ -1,18 +1,13 @@
-import { FiMapPin, FiClock, FiCheckCircle, FiXCircle } from "react-icons/fi";
+import { Link } from "react-router-dom";
+import { FiMapPin, FiFileText, FiSearch } from "react-icons/fi";
 import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import api from "../../services/api";
-import Navbar from "../../components/Navbar";
-
-const statusStyles = {
-  pending: { text: "text-amber-400", bg: "bg-amber-500/10", Icon: FiClock },
-  approved: {
-    text: "text-emerald-400",
-    bg: "bg-emerald-500/10",
-    Icon: FiCheckCircle,
-  },
-  rejected: { text: "text-red-400", bg: "bg-red-500/10", Icon: FiXCircle },
-};
+import AppLayout from "../../components/AppLayout";
+import PageHeader from "../../components/PageHeader";
+import StatusBadge from "../../components/StatusBadge";
+import EmptyState from "../../components/EmptyState";
+import { ListSkeleton } from "../../components/Skeleton";
 
 const MyRequests = () => {
   const [requests, setRequests] = useState([]);
@@ -38,57 +33,65 @@ const MyRequests = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-white">
-      <Navbar />
+    <AppLayout maxWidth="max-w-5xl">
+      <PageHeader
+        eyebrow="Activity"
+        title="My Rental Requests"
+        description="Track approval statuses for every property you have requested."
+        actions={
+          <Link to="/user/properties" className="btn-primary px-4 py-2.5">
+            <FiSearch size={15} />
+            Browse Properties
+          </Link>
+        }
+      />
 
-      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-bold">My Rental Requests</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Track the status of properties you've requested.
-        </p>
+      {loading ? (
+        <ListSkeleton count={4} />
+      ) : requests.length === 0 ? (
+        <EmptyState
+          icon={FiFileText}
+          title="No rental requests yet"
+          description="When you find a property you like, send a rental request to connect with the owner."
+          action={
+            <Link to="/user/properties" className="btn-primary px-4 py-2.5 text-xs">
+              Find a property
+            </Link>
+          }
+        />
+      ) : (
+        <div className="space-y-3">
+          {requests.map((req) => (
+            <div
+              key={req._id}
+              className="card-surface flex flex-col justify-between gap-4 rounded-2xl p-5 transition hover:border-slate-300 sm:flex-row sm:items-center"
+            >
+              <div className="min-w-0">
+                <h3 className="truncate font-display text-base font-semibold text-slate-900">
+                  {req.propertyId?.title}
+                </h3>
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
+                  <FiMapPin size={13} className="shrink-0 text-slate-400" />
+                  <span className="truncate">{req.propertyId?.location}</span>
+                </p>
+                <p className="tabular-nums mt-2 text-sm font-semibold text-slate-800">
+                  ₹{req.propertyId?.price?.toLocaleString()}
+                  <span className="font-normal text-slate-400"> / month</span>
+                </p>
+              </div>
 
-        {loading ? (
-          <p className="mt-10 text-center text-sm text-slate-500">
-            Loading requests...
-          </p>
-        ) : requests.length === 0 ? (
-          <p className="mt-10 text-center text-sm text-slate-500">
-            You haven't sent any rental requests yet.
-          </p>
-        ) : (
-          <div className="mt-6 space-y-3">
-            {requests.map((req) => {
-              const { text, bg, Icon } = statusStyles[req.status];
-
-              return (
-                <div
-                  key={req._id}
-                  className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:flex-row sm:items-center"
-                >
-                  <div>
-                    <h3 className="font-semibold">{req.propertyId?.title}</h3>
-                    <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
-                      <FiMapPin size={13} />
-                      {req.propertyId?.location}
-                    </p>
-                    <p className="mt-1 text-sm font-medium text-slate-300">
-                      ₹{req.propertyId?.price?.toLocaleString()}/mo
-                    </p>
-                  </div>
-
-                  <span
-                    className={`flex w-fit items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium capitalize ${bg} ${text}`}
-                  >
-                    <Icon size={13} />
-                    {req.status}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </div>
+              <div className="flex items-center gap-3">
+                <StatusBadge
+                  status={req.status}
+                  withIcon
+                  className="px-3 py-1 text-xs"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </AppLayout>
   );
 };
 

@@ -1,30 +1,35 @@
 import { Link } from "react-router-dom";
 import {
   FiSearch,
-  FiMapPin,
   FiHome,
   FiChevronLeft,
   FiChevronRight,
   FiZap,
+  FiX,
+  FiArrowUpRight,
 } from "react-icons/fi";
-
 import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import api from "../../services/api";
-import { imageUrl } from "../../services/api";
-import Navbar from "../../components/Navbar";
+import AppLayout from "../../components/AppLayout";
+import PageHeader from "../../components/PageHeader";
+import PropertyCard from "../../components/PropertyCard";
+import EmptyState from "../../components/EmptyState";
+import { PropertyGridSkeleton } from "../../components/Skeleton";
+
+const emptyFilters = {
+  search: "",
+  categoryId: "",
+  minPrice: "",
+  maxPrice: "",
+};
 
 const Properties = () => {
   const [properties, setProperties] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const [filters, setFilters] = useState({
-    search: "",
-    categoryId: "",
-    minPrice: "",
-    maxPrice: "",
-  });
+  const [filters, setFilters] = useState(emptyFilters);
 
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -79,7 +84,8 @@ const Properties = () => {
     }
   };
 
-  const analyzeWithAI = async () => {
+  const analyzeWithAI = async (e) => {
+    if (e) e.preventDefault();
     if (!requirement.trim()) {
       toast.error("Please describe what you are looking for");
       return;
@@ -119,52 +125,89 @@ const Properties = () => {
     setPage(1);
   };
 
-  return (
-    <div className="min-h-screen bg-slate-950 text-white">
-      <Navbar />
+  const clearFilters = () => {
+    setFilters(emptyFilters);
+    setRequirement("");
+    setPage(1);
+  };
 
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <h1 className="text-2xl font-bold">Browse Properties</h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Find a place that feels like home.
+  const hasActiveFilters = Boolean(
+    filters.search || filters.categoryId || filters.minPrice || filters.maxPrice,
+  );
+
+  return (
+    <AppLayout>
+      <PageHeader
+        eyebrow="Discover Homes"
+        title="Browse Properties"
+        description="Search verified rentals manually or describe your ideal home for AI-powered filtering."
+        actions={
+          <Link to="/user/recommended" className="btn-secondary px-4 py-2">
+            <FiZap size={14} className="text-teal-700" />
+            AI Picks
+          </Link>
+        }
+      />
+
+      {/* AI Search Bar */}
+      <form
+        onSubmit={analyzeWithAI}
+        className="mb-5 rounded-2xl border border-teal-200/80 bg-[#F0FDFA] p-5 shadow-[0_1px_2px_rgba(15,118,110,0.06)]"
+      >
+        <div className="flex items-center gap-2 text-sm font-semibold text-teal-900">
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-teal-700 text-white">
+            <FiZap size={13} />
+          </span>
+          Smart AI Property Search
+        </div>
+        <p className="mt-1 text-xs text-teal-800/75">
+          Describe location, bedrooms, or budget naturally and filters will be
+          applied automatically.
         </p>
 
-        {/* AI Search */}
-        <div className="mt-6 rounded-2xl border border-indigo-500/20 bg-indigo-500/5 p-4">
-          <p className="flex items-center gap-2 text-sm font-medium text-indigo-300">
-            <FiZap size={15} />
-            Describe what you need, AI will set the filters
-          </p>
-
-          <div className="mt-3 flex flex-col gap-3 sm:flex-row">
-            <input
-              type="text"
-              placeholder="e.g. 2BHK near Andheri under 20000"
-              value={requirement}
-              onChange={(e) => setRequirement(e.target.value)}
-              className="flex-1 rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5 text-sm outline-none placeholder:text-slate-600 focus:border-indigo-500"
-            />
-            <button
-              onClick={analyzeWithAI}
-              disabled={analyzing}
-              className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold transition hover:bg-indigo-500 disabled:opacity-60"
-            >
-              {analyzing ? "Analyzing..." : "Find with AI"}
-            </button>
-          </div>
+        <div className="mt-3.5 flex flex-col gap-2.5 sm:flex-row">
+          <input
+            type="text"
+            placeholder="e.g. 2BHK near Andheri under 20000"
+            value={requirement}
+            onChange={(e) => setRequirement(e.target.value)}
+            className="input-field flex-1 border-teal-200 bg-white px-4 py-2.5"
+          />
+          <button
+            type="submit"
+            disabled={analyzing}
+            className="btn-primary shrink-0 px-5 py-2.5"
+          >
+            {analyzing ? (
+              <>
+                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                Analyzing...
+              </>
+            ) : (
+              <>
+                <FiZap size={14} />
+                Find with AI
+              </>
+            )}
+          </button>
         </div>
+      </form>
 
-        {/* Search + Filter Bar */}
-        <div className="mt-6 grid gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="relative lg:col-span-2">
-            <FiSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500" />
+      {/* Filter Bar */}
+      <div className="card-surface mb-7 rounded-2xl p-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="relative lg:col-span-4">
+            <FiSearch
+              size={15}
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            />
             <input
               type="text"
               name="search"
-              placeholder="Search by title or location..."
+              placeholder="Search title or location..."
               value={filters.search}
               onChange={changeFilter}
-              className="w-full rounded-xl border border-slate-800 bg-slate-950 py-2.5 pl-11 pr-4 text-sm outline-none placeholder:text-slate-600 focus:border-indigo-500"
+              className="input-field py-2.5 pl-10 pr-4"
             />
           </div>
 
@@ -172,7 +215,7 @@ const Properties = () => {
             name="categoryId"
             value={filters.categoryId}
             onChange={changeFilter}
-            className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5 text-sm text-slate-300 outline-none focus:border-indigo-500"
+            className="input-field px-3.5 py-2.5 text-slate-700 lg:col-span-3"
           >
             <option value="">All Categories</option>
             {categories.map((cat) => (
@@ -185,107 +228,102 @@ const Properties = () => {
           <input
             type="number"
             name="minPrice"
-            placeholder="Min Price"
+            placeholder="Min price (₹)"
             value={filters.minPrice}
             onChange={changeFilter}
-            className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5 text-sm outline-none placeholder:text-slate-600 focus:border-indigo-500"
+            className="input-field px-3.5 py-2.5 lg:col-span-2"
           />
 
           <input
             type="number"
             name="maxPrice"
-            placeholder="Max Price"
+            placeholder="Max price (₹)"
             value={filters.maxPrice}
             onChange={changeFilter}
-            className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-2.5 text-sm outline-none placeholder:text-slate-600 focus:border-indigo-500"
+            className="input-field px-3.5 py-2.5 lg:col-span-2"
           />
+
+          <button
+            type="button"
+            disabled={!hasActiveFilters}
+            onClick={clearFilters}
+            className="btn-secondary px-3 py-2.5 text-xs font-semibold lg:col-span-1"
+            title="Clear filters"
+          >
+            <FiX size={14} />
+            <span className="lg:hidden">Clear filters</span>
+          </button>
         </div>
-
-        {loading ? (
-          <p className="mt-10 text-center text-sm text-slate-500">
-            Loading properties...
-          </p>
-        ) : properties.length === 0 ? (
-          <p className="mt-10 text-center text-sm text-slate-500">
-            No properties found. Try changing your filters.
-          </p>
-        ) : (
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {properties.map((property) => (
-              <Link
-                to={`/user/properties/${property._id}`}
-                key={property._id}
-                className="group overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/60 transition hover:border-indigo-500/50"
-              >
-                <div className="flex h-44 items-center justify-center overflow-hidden bg-slate-800 text-slate-600">
-                  {property.images?.[0] ? (
-                    <img
-                      src={imageUrl(property.images[0])}
-                      alt={property.title}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <FiHome size={36} />
-                  )}
-                </div>
-
-                <div className="p-4">
-                  <span className="rounded-full bg-indigo-500/10 px-2.5 py-1 text-[11px] font-medium text-indigo-400">
-                    {property.categoryId?.categoryName || "Property"}
-                  </span>
-
-                  <h3 className="mt-3 font-semibold text-white group-hover:text-indigo-400">
-                    {property.title}
-                  </h3>
-
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
-                    <FiMapPin size={13} />
-                    {property.location}
-                  </p>
-
-                  <div className="mt-3 flex items-center justify-between border-t border-slate-800 pt-3">
-                    <p className="text-sm font-bold text-white">
-                      ₹{property.price.toLocaleString()}
-                      <span className="text-xs font-normal text-slate-500">
-                        /mo
-                      </span>
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {property.bedRooms} Bed • {property.bathRooms} Bath
-                    </p>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="mt-8 flex items-center justify-center gap-3">
-            <button
-              disabled={page === 1}
-              onClick={() => setPage((p) => p - 1)}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-400 disabled:opacity-40"
-            >
-              <FiChevronLeft size={16} />
-            </button>
-
-            <span className="text-sm text-slate-400">
-              Page {page} of {totalPages}
-            </span>
-
-            <button
-              disabled={page === totalPages}
-              onClick={() => setPage((p) => p + 1)}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-400 disabled:opacity-40"
-            >
-              <FiChevronRight size={16} />
-            </button>
-          </div>
-        )}
       </div>
-    </div>
+
+      {/* Results */}
+      {loading ? (
+        <PropertyGridSkeleton count={6} />
+      ) : properties.length === 0 ? (
+        <EmptyState
+          icon={FiHome}
+          title="No properties match your search"
+          description="Try widening your price range, switching categories, or clearing active filters."
+          action={
+            hasActiveFilters && (
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="btn-secondary px-4 py-2 text-xs font-semibold"
+              >
+                Reset filters
+              </button>
+            )
+          }
+        />
+      ) : (
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {properties.map((property) => (
+            <Link
+              to={`/user/properties/${property._id}`}
+              key={property._id}
+              className="block h-full"
+            >
+              <PropertyCard
+                property={property}
+                footerRight={
+                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700">
+                    View <FiArrowUpRight size={14} />
+                  </span>
+                }
+              />
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="mt-8 flex items-center justify-center gap-2">
+          <button
+            disabled={page === 1}
+            onClick={() => setPage((p) => p - 1)}
+            className="btn-secondary h-9 w-9 p-0"
+            aria-label="Previous page"
+          >
+            <FiChevronLeft size={16} />
+          </button>
+
+          <span className="rounded-xl border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 tabular-nums">
+            Page {page} of {totalPages}
+          </span>
+
+          <button
+            disabled={page === totalPages}
+            onClick={() => setPage((p) => p + 1)}
+            className="btn-secondary h-9 w-9 p-0"
+            aria-label="Next page"
+          >
+            <FiChevronRight size={16} />
+          </button>
+        </div>
+      )}
+    </AppLayout>
   );
 };
 
